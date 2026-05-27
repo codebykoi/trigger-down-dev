@@ -6,7 +6,6 @@ local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
 local BaseEntity = {}
 BaseEntity.__index = BaseEntity
 
-
 local function setValueByPath(tbl: { [string]: any }, path: { string }, value: any)
 	local current = tbl
 	for i = 1, #path - 1 do
@@ -29,7 +28,8 @@ function BaseEntity.new(model: Model, entityId: string, entityConfig: { [string]
 	self.Id = entityId
 	self.Config = config
 	self.Data = {
-		Health = 100,
+		Health = config.Health or 100,
+		CombatState = "Idle",
 	}
 
 	self.LocalEvents = {
@@ -41,6 +41,7 @@ function BaseEntity.new(model: Model, entityId: string, entityConfig: { [string]
 		OnDamage = (Signal() :: any) :: Signal.Signal<number>,
 		OnHeal = (Signal() :: any) :: Signal.Signal<number>,
 		OnDeath = (Signal() :: any) :: Signal.Signal<>,
+		OnCombatStateChanged = (Signal() :: any) :: Signal.Signal<string?, string>,
 	}
 
 	self.Model = model

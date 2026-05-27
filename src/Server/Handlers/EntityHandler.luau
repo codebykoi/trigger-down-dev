@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Bus = require(ReplicatedStorage.Shared.Bus)
 local Entities = require(ReplicatedStorage.Shared.Configs.Registries.Entities)
 local ReactiveData = require(ReplicatedStorage.Shared.Utils.ReactiveData)
+local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
 local BaseEntityServer = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Server)
 
 local EntityHandler = {
@@ -12,6 +13,10 @@ local EntityHandler = {
 
 	Entities = {} :: { [string]: BaseEntityServer.Entity },
 	ModelToEntity = {} :: { [Model]: BaseEntityServer.Entity },
+
+	Events = {
+		EntityRegistered = (Signal() :: any) :: Signal.Signal<BaseEntityServer.Entity>,
+	},
 }
 
 type Entity = BaseEntityServer.Entity
@@ -89,6 +94,7 @@ function EntityHandler.Register(self: EntityHandler, model: Model, entityId: str
 	entity:Init()
 
 	Bus.Entity.Register:Fire(model, entityId, entity.UID)
+	self.Events.EntityRegistered:Fire(entity)
 
 	return entity
 end

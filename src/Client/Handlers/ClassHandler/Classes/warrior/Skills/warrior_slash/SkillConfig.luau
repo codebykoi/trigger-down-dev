@@ -10,4 +10,15 @@ return ConfigMerge.extend(MasterSkillConfig, {
 	Passive = false,
 	Cooldown = 0.5,
 	Damage = 1,
+
+	AttackFrames = 30,
+	Hitboxes = {
+		{
+			ActiveFrame = 8,
+			Offset = CFrame.new(0, 0, -4),
+			Size = Vector3.new(8, 8, 8),
+			Damage = 1,
+			StunFrames = 18,
+		},
+	},
 })

@@ -24,7 +24,8 @@ function BaseEntity.new(
 	self._destroyed = false
 
 	self.Data = ReactiveData.wrap({
-		Health = 100,
+		Health = config.Health or 100,
+		CombatState = "Idle",
 	}, function(path, value)
 		self:_flagDataUpdate(path, value)
 	end)
@@ -37,6 +38,7 @@ function BaseEntity.new(
 		OnDamage = (Signal() :: any) :: Signal.Signal<number>,
 		OnHeal = (Signal() :: any) :: Signal.Signal<number>,
 		OnDeath = (Signal() :: any) :: Signal.Signal<>,
+		OnCombatStateChanged = (Signal() :: any) :: Signal.Signal<string?, string>,
 	}
 
 	self.Model = model
@@ -153,7 +155,7 @@ function BaseEntity._flushUpdates(self: Entity): { any }
 	return updates
 end
 
-function BaseEntity.TakeDamage(self: Entity, damage: number)
+function BaseEntity._applyDamage(self: Entity, damage: number)
 	if self.Data.Health <= 0 then
 		return
 	end
@@ -165,6 +167,10 @@ function BaseEntity.TakeDamage(self: Entity, damage: number)
 	end
 
 	self.GlobalEvents.OnDamage:Fire(damage)
+end
+
+function BaseEntity.TakeDamage(self: Entity, damage: number)
+	self:_applyDamage(damage)
 end
 
 function BaseEntity.Destroy(self: Entity)

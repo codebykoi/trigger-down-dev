@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BaseEntityClient = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Client)
+local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.HitboxPartPool)
 local HurtboxHandler = require(ReplicatedStorage.Handlers.HurtboxHandler)
 
 local HitboxHandler = {
@@ -16,20 +17,7 @@ export type Hitbox = {
 type Entity = BaseEntityClient.Entity
 
 function HitboxHandler.Hitbox(_self: HitboxHandler, cframe: CFrame, size: Vector3): { Entity }
-	local part = Instance.new("Part")
-	part.Anchored = true
-	part.Size = size
-	part.CFrame = cframe
-	part.Color = Color3.fromRGB(84, 178, 255)
-	part.Transparency = 0.85
-	part.Material = Enum.Material.SmoothPlastic
-	part.CanCollide = false
-	part.CastShadow = false
-	part.Parent = workspace.Temp
-
-	task.delay(0.15, function()
-		part:Destroy()
-	end)
+	local part = HitboxPartPool.Acquire(cframe, size)
 
 	HurtboxHandler:SyncPositions()
 
@@ -49,14 +37,19 @@ function HitboxHandler.Hitbox(_self: HitboxHandler, cframe: CFrame, size: Vector
 		end
 
 		debounce[entity] = true
-		part.Color = Color3.fromRGB(255, 121, 121)
+		HitboxPartPool.MarkHit(part)
 		table.insert(returnEntities, entity)
 	end
+
+	HitboxPartPool.Release(part)
 
 	return returnEntities
 end
 
-function HitboxHandler.OnInit(_self: HitboxHandler) end
+function HitboxHandler.OnInit(_self: HitboxHandler)
+	HitboxPartPool.Init()
+end
+
 function HitboxHandler.OnStart(_self: HitboxHandler) end
 
 export type HitboxHandler = typeof(HitboxHandler)
