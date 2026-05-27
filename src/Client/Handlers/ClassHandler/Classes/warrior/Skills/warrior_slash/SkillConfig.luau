@@ -14,11 +14,15 @@ return ConfigMerge.extend(MasterSkillConfig, {
 	AttackFrames = 30,
 	Hitboxes = {
 		{
-			ActiveFrame = 8,
+			Anchor = "FollowOwner",
+			StartFrame = 8,
+			EndFrame = 12,
+			Shape = "Box",
 			Offset = CFrame.new(0, 0, -4),
 			Size = Vector3.new(8, 8, 8),
 			Damage = 1,
 			StunFrames = 18,
+			MaxHitsPerEntity = 1,
 		},
 	},
 })

@@ -2,7 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatConstants = require(ReplicatedStorage.Shared.Utils.CombatConstants)
 local janitor = require(ReplicatedStorage.Packages.janitor)
-local StateMachine = require(ReplicatedStorage.Shared.Utils.StateMachine)
+local StateMachine = require(ReplicatedStorage.Shared.Libs.StateMachine)
 
 export type CombatStateName = "Idle" | "Attacking" | "Stunned" | "IFrame" | "Dead"
 
@@ -83,7 +83,7 @@ function CombatSession.new(entity: any, onStateChanged: (CombatSession, CombatSt
 			if oldState then oldState.name :: CombatStateName else nil,
 			newState.name :: CombatStateName
 		)
-	end))
+	end), "Disconnect")
 
 	return self
 end

@@ -35,7 +35,7 @@ local DataConfig = ReplicatedStorage.Handlers.Data.Config
 local Bus = require(ReplicatedStorage.Shared.Bus)
 local K = require(DataConfig.Kinds)
 local ProfileStore = require(ServerStorage.ServerPackages.profilestore)
-local LoggerUtil = require(ReplicatedStorage.Shared.Utils.Logger)
+local LoggerUtil = require(ReplicatedStorage.Shared.Libs.Logger)
 local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
 
 local IS_STUDIO = RunService:IsStudio()

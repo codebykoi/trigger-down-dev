@@ -19,7 +19,9 @@ function DummyHandler.RegisterDummy(self: DummyHandler, model: Model)
 	local pivot = model:GetPivot()
 	model:RemoveTag("Dummy")
 
-	local chronoEntity = chrono.Entity.new("DEFAULT", model, "CUSTOM", pivot)
+	-- Might in future use "CUSTOM" for entities, but it will requrie a major refactor of the codebase.
+	-- "NATIVE" is Chrono + Roblox Replication, so extra bandwidth in exchange for ease of use.
+	local chronoEntity = chrono.Entity.new("DEFAULT", model, "NATIVE", pivot)
 	chrono.Entity.SetData(chronoEntity, {
 		entityId = "humanoid",
 		uid = entity.UID,

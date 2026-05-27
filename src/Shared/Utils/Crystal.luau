@@ -8,7 +8,7 @@ Created by koi_code <3
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local LoggerUtil = require(ReplicatedStorage.Shared.Utils.Logger)
+local LoggerUtil = require(ReplicatedStorage.Shared.Libs.Logger)
 local Promise = require(ReplicatedStorage.Packages["typed-promise"])
 
 local Logger = LoggerUtil.new({name = "Crystal"})

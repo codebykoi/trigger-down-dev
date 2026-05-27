@@ -2,31 +2,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local BaseSkillServer = require(ReplicatedStorage.Handlers.ClassHandler.Classes.base_class.Skills.base_skill.Server)
-local CombatConstants = require(ReplicatedStorage.Shared.Utils.CombatConstants)
 local CombatHandler = require(ServerScriptService.Handlers.CombatHandler)
 local HitboxHandler = require(ServerScriptService.Handlers.HitboxHandler)
+local HitboxTypes = require(ReplicatedStorage.Shared.Utils.HitboxTypes)
 local PlayerHandler = require(ServerScriptService.Handlers.PlayerHandler)
-local chrono = require(ReplicatedStorage.Packages.chrono)
-
-local function getPlayerCFrame(player: Player): CFrame
-	local chronoEntity = chrono.Holder.GetEntityFromPlayer(player)
-	if chronoEntity then
-		local cf = chrono.Entity.GetCFrame(chronoEntity)
-		if cf then
-			return cf
-		end
-	end
-
-	local character = player.Character
-	if character then
-		local hrp = character:FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then
-			return hrp.CFrame
-		end
-	end
-
-	return CFrame.new()
-end
 
 local function applyKnockback(entity: any)
 	local primaryPart = entity.Model.PrimaryPart
@@ -54,6 +33,7 @@ setmetatable(SlashSkillServer, { __index = BaseSkillServer })
 
 function SlashSkillServer.new(classReference, skillId: string, instanceId: number, config: { [string]: any })
 	local self = BaseSkillServer.new(classReference, skillId, instanceId, config)
+	self._activeHitboxes = {} :: { any }
 	return setmetatable(self, SlashSkillServer)
 end
 
@@ -72,6 +52,7 @@ function SlashSkillServer.Use(self: SlashSkillServer)
 	end
 
 	local attackFrames = self.Config.AttackFrames or 30
+	local attackStart = os.clock()
 	CombatHandler:EnterAttacking(ownerEntity, attackFrames)
 
 	local hitboxes = self.Config.Hitboxes
@@ -79,7 +60,9 @@ function SlashSkillServer.Use(self: SlashSkillServer)
 		local fallbackDamage = self.Config.Damage or 1
 		hitboxes = {
 			{
-				ActiveFrame = 8,
+				Anchor = "FollowOwner",
+				StartFrame = 8,
+				EndFrame = 12,
 				Offset = CFrame.new(0, 0, -4),
 				Size = Vector3.new(8, 8, 8),
 				Damage = fallbackDamage,
@@ -88,39 +71,40 @@ function SlashSkillServer.Use(self: SlashSkillServer)
 		}
 	end
 
-	for _, hitbox in hitboxes do
-		task.delay(CombatConstants.framesToSeconds(hitbox.ActiveFrame or 0), function()
-			if ownerEntity == nil or CombatHandler:IsDead(ownerEntity) then
+	for index, hitbox in hitboxes do
+		local hitId = `{self.InstanceId}_{index}`
+		local spec = HitboxTypes.specFromConfig(ownerEntity, hitbox, hitId)
+
+		HitboxHandler:Spawn(spec, attackStart, function(result)
+			local victim = result.Entity
+			if ownerEntity and victim == ownerEntity then
+				return
+			end
+			if not CombatHandler:CanBeHit(victim) then
 				return
 			end
 
-			local ownerCFrame = getPlayerCFrame(owner)
-			local offset = hitbox.Offset or CFrame.new(0, 0, -4)
-			local size = hitbox.Size or Vector3.new(8, 8, 8)
-			local hits = HitboxHandler:Hitbox(ownerCFrame * offset, size)
-
-			for _, victim in hits do
-				if victim == ownerEntity then
-					continue
-				end
-				if not CombatHandler:CanBeHit(victim) then
-					continue
-				end
-
-				local damage = hitbox.Damage
-				if damage and damage > 0 then
-					CombatHandler:DealDamage(victim, damage)
-				end
-
-				local stunFrames = hitbox.StunFrames
-				if stunFrames and stunFrames > 0 then
-					CombatHandler:ApplyStun(victim, stunFrames, true)
-				end
-
-				applyKnockback(victim)
+			local damage = hitbox.Damage
+			if damage and damage > 0 then
+				CombatHandler:DealDamage(victim, damage)
 			end
+
+			local stunFrames = hitbox.StunFrames
+			if stunFrames and stunFrames > 0 then
+				CombatHandler:ApplyStun(victim, stunFrames, true)
+			end
+
+			applyKnockback(victim)
 		end)
 	end
+end
+
+function SlashSkillServer.Destroy(self: SlashSkillServer)
+	for _, instance in self._activeHitboxes do
+		HitboxHandler:Cancel(instance)
+	end
+	self._activeHitboxes = {}
+	BaseSkillServer.Destroy(self)
 end
 
 function SlashSkillServer.OnClientRequest(self: SlashSkillServer, action: string, _payload: any)

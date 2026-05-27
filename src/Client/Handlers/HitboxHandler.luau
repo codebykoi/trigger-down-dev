@@ -1,11 +1,16 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BaseEntityClient = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Client)
 local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.HitboxPartPool)
+local HitboxTypes = require(ReplicatedStorage.Shared.Utils.HitboxTypes)
+local HitboxWindow = require(ReplicatedStorage.Shared.Utils.HitboxWindow)
 local HurtboxHandler = require(ReplicatedStorage.Handlers.HurtboxHandler)
 
 local HitboxHandler = {
 	dependencies = { "HurtboxHandler" },
+
+	_activeWindows = {} :: { HitboxWindow.HitboxWindow },
 }
 
 export type Hitbox = {
@@ -15,39 +20,74 @@ export type Hitbox = {
 }
 
 type Entity = BaseEntityClient.Entity
+type HitboxSpec = HitboxTypes.HitboxSpec
+type HitResult = HitboxTypes.HitResult
 
-function HitboxHandler.Hitbox(_self: HitboxHandler, cframe: CFrame, size: Vector3): { Entity }
-	local part = HitboxPartPool.Acquire(cframe, size)
+local windowContext: HitboxWindow.HitboxWindowContext = {
+	SyncPositions = function()
+		HurtboxHandler:SyncPositions()
+	end,
+	HurtboxParts = HurtboxHandler.HurtboxesParts,
+	GetEntityFromPart = function(part: Part)
+		return HurtboxHandler:GetEntityFromPart(part)
+	end,
+	EnableOverlap = false,
+	DefaultDebugVisual = RunService:IsStudio(),
+}
 
-	HurtboxHandler:SyncPositions()
-
-	local params = OverlapParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = HurtboxHandler.HurtboxesParts
-
-	local hits = workspace:GetPartBoundsInBox(cframe, size, params)
-
-	local debounce: { [Entity]: boolean } = {}
-	local returnEntities: { Entity } = {}
-
-	for _, hitPart in hits do
-		local entity = HurtboxHandler:GetEntityFromPart(hitPart)
-		if entity == nil or debounce[entity] then
-			continue
-		end
-
-		debounce[entity] = true
-		HitboxPartPool.MarkHit(part)
-		table.insert(returnEntities, entity)
+local function removeWindow(self: HitboxHandler, window: HitboxWindow.HitboxWindow)
+	local index = table.find(self._activeWindows, window)
+	if index then
+		table.remove(self._activeWindows, index)
 	end
-
-	HitboxPartPool.Release(part)
-
-	return returnEntities
 end
 
-function HitboxHandler.OnInit(_self: HitboxHandler)
+local function trackWindow(self: HitboxHandler, window: HitboxWindow.HitboxWindow)
+	table.insert(self._activeWindows, window)
+	window.OnEnded:Connect(function()
+		removeWindow(self, window)
+	end)
+end
+
+function HitboxHandler.Spawn(
+	self: HitboxHandler,
+	spec: HitboxSpec,
+	attackStart: number,
+	_onHit: ((HitResult) -> ())?
+): HitboxWindow.HitboxWindow
+	local window = HitboxWindow.new(spec, attackStart, windowContext, nil)
+	trackWindow(self, window)
+	return window
+end
+
+function HitboxHandler.Cancel(_self: HitboxHandler, instance: HitboxWindow.HitboxWindow)
+	instance:Cancel()
+end
+
+function HitboxHandler.CancelAllForOwner(self: HitboxHandler, owner: Entity)
+	for index = #self._activeWindows, 1, -1 do
+		local window = self._activeWindows[index]
+		if window.Spec.Owner == owner then
+			window:Cancel()
+		end
+	end
+end
+
+function HitboxHandler.Hitbox(_self: HitboxHandler, cframe: CFrame, size: Vector3): { Entity }
+	return {}
+end
+
+function HitboxHandler.Update(self: HitboxHandler, _dt: number)
+	for index = #self._activeWindows, 1, -1 do
+		self._activeWindows[index]:Step()
+	end
+end
+
+function HitboxHandler.OnInit(self: HitboxHandler)
 	HitboxPartPool.Init()
+	RunService.Heartbeat:Connect(function(dt)
+		self:Update(dt)
+	end)
 end
 
 function HitboxHandler.OnStart(_self: HitboxHandler) end

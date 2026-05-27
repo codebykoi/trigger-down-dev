@@ -54,7 +54,7 @@ function Hurtbox.new(owner: Entity, rootPart: BasePart, offset: CFrame, size: Ve
 	part.Material = Enum.Material.SmoothPlastic
 	part.Massless = true
 	part.Transparency = 0.85
-	part.Color = Color3.fromRGB(97, 255, 103)
+	part.Color = Color3.fromRGB(84, 178, 255)
 	part.Size = size
 	part.Name = "ServerHurtbox"
 	part:AddTag("ServerHurtbox")
@@ -111,9 +111,7 @@ end
 
 function HurtboxHandler.OnInit(_self: HurtboxHandler)
 	RunService.Heartbeat:Connect(function()
-		task.defer(function()
-			HurtboxHandler:SyncPositions()
-		end)
+		HurtboxHandler:SyncPositions()
 	end)
 
 	Players.PlayerAdded:Connect(function(player: Player)

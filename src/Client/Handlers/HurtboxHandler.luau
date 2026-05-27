@@ -9,7 +9,7 @@ local chrono = require(ReplicatedStorage.Packages.chrono)
 
 local ChronoEntity = chrono.Entity
 
-local CLIENT_HURTBOX_COLOR = Color3.fromRGB(84, 178, 255)
+local CLIENT_HURTBOX_COLOR = Color3.fromRGB(97, 255, 103)
 
 local function getGameEntityLink(data: any): { entityId: string, uid: string }?
 	if type(data) ~= "table" or type(data.entityId) ~= "string" or type(data.uid) ~= "string" then
@@ -116,6 +116,7 @@ function HurtboxHandler._createClientMirror(
 
 	if serverPart then
 		self.ServerPartToClient[serverPart] = part
+		-- serverPart.LocalTransparencyModifier = 1
 		serverPart.Destroying:Connect(function()
 			self:_destroyClientMirror(hurtbox)
 		end)
@@ -179,9 +180,7 @@ function HurtboxHandler.OnInit(self: HurtboxHandler)
 	getClientHurtboxFolder()
 
 	RunService.Heartbeat:Connect(function()
-		task.defer(function()
-			self:SyncPositions()
-		end)
+		self:SyncPositions()
 	end)
 
 	EntityHandler.EntityRegistered:Connect(function(entity: Entity, model: Model)
