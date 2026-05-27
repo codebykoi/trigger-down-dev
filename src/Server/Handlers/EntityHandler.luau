@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService")
 
 local Bus = require(ReplicatedStorage.Shared.Bus)
 local Entities = require(ReplicatedStorage.Shared.Configs.Registries.Entities)
-local ReactiveData = require(ReplicatedStorage.Shared.Utils.ReactiveData)
+local ReactiveData = require(ReplicatedStorage.Shared.Utils.Data.ReactiveData)
 local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
 local BaseEntityServer = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Server)
 

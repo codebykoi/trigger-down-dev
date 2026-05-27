@@ -1,6 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Registry = require(ReplicatedStorage.Shared.Utils.Registry)
+local Registry = require(ReplicatedStorage.Shared.Utils.Config.Registry)
 
 export type AdminEntry = {
     userId: number,

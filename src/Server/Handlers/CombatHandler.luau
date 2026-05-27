@@ -2,7 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BaseEntityServer = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Server)
-local CombatSession = require(ReplicatedStorage.Shared.Utils.CombatSession)
+local CombatSession = require(ReplicatedStorage.Shared.Utils.Combat.CombatSession)
 local EntityHandler = require(script.Parent.EntityHandler)
 local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
 

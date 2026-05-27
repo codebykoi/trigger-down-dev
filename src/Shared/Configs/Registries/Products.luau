@@ -1,7 +1,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Registry = require(ReplicatedStorage.Shared.Utils.Registry)
+local Registry = require(ReplicatedStorage.Shared.Utils.Config.Registry)
 
 export type ProductType = "gamepass" | "permanent_devproduct" | "devproduct"
 

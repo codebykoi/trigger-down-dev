@@ -4,7 +4,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local BaseSkillServer = require(ReplicatedStorage.Handlers.ClassHandler.Classes.base_class.Skills.base_skill.Server)
 local CombatHandler = require(ServerScriptService.Handlers.CombatHandler)
 local HitboxHandler = require(ServerScriptService.Handlers.HitboxHandler)
-local HitboxTypes = require(ReplicatedStorage.Shared.Utils.HitboxTypes)
+local HitboxTypes = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxTypes)
 local PlayerHandler = require(ServerScriptService.Handlers.PlayerHandler)
 
 local function applyKnockback(entity: any)

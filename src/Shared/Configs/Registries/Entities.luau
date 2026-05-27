@@ -1,9 +1,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EntityConfig = require(ReplicatedStorage.Shared.Configs.Masters.EntityConfig)
-local ConfigMerge = require(ReplicatedStorage.Shared.Utils.ConfigMerge)
+local ConfigMerge = require(ReplicatedStorage.Shared.Utils.Config.ConfigMerge)
 local MasterEntityConfig = require(ReplicatedStorage.Shared.Configs.Masters.EntityConfig)
-local Registry = require(ReplicatedStorage.Shared.Utils.Registry)
+local Registry = require(ReplicatedStorage.Shared.Utils.Config.Registry)
 
 
 

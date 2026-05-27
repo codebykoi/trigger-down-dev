@@ -1,8 +1,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SkillConfig = require(ReplicatedStorage.Shared.Configs.Masters.SkillConfig)
-local ConfigMerge = require(ReplicatedStorage.Shared.Utils.ConfigMerge)
-local Registry = require(ReplicatedStorage.Shared.Utils.Registry)
+local ConfigMerge = require(ReplicatedStorage.Shared.Utils.Config.ConfigMerge)
+local Registry = require(ReplicatedStorage.Shared.Utils.Config.Registry)
 
 
 export type SkillEntry = {

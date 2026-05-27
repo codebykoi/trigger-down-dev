@@ -1,6 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CombatConstants = require(ReplicatedStorage.Shared.Utils.CombatConstants)
+local CombatConstants = require(ReplicatedStorage.Shared.Utils.Combat.CombatConstants)
 local janitor = require(ReplicatedStorage.Packages.janitor)
 local StateMachine = require(ReplicatedStorage.Shared.Libs.StateMachine)
 

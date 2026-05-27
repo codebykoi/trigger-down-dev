@@ -1,11 +1,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local CombatConstants = require(ReplicatedStorage.Shared.Utils.CombatConstants)
-local CombatSpace = require(ReplicatedStorage.Shared.Utils.CombatSpace)
-local HitboxOverlap = require(ReplicatedStorage.Shared.Utils.HitboxOverlap)
-local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.HitboxPartPool)
-local HitboxTypes = require(ReplicatedStorage.Shared.Utils.HitboxTypes)
+local CombatConstants = require(ReplicatedStorage.Shared.Utils.Combat.CombatConstants)
+local CombatSpace = require(ReplicatedStorage.Shared.Utils.Combat.CombatSpace)
+local HitboxOverlap = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxOverlap)
+local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxPartPool)
+local HitboxTypes = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxTypes)
 local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
 
 type HitboxSpec = HitboxTypes.HitboxSpec

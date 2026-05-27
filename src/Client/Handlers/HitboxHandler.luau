@@ -2,9 +2,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BaseEntityClient = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Client)
-local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.HitboxPartPool)
-local HitboxTypes = require(ReplicatedStorage.Shared.Utils.HitboxTypes)
-local HitboxWindow = require(ReplicatedStorage.Shared.Utils.HitboxWindow)
+local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxPartPool)
+local HitboxTypes = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxTypes)
+local HitboxWindow = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxWindow)
 local HurtboxHandler = require(ReplicatedStorage.Handlers.HurtboxHandler)
 
 local HitboxHandler = {

@@ -3,10 +3,10 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local BaseEntityServer = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Server)
-local HitboxOverlap = require(ReplicatedStorage.Shared.Utils.HitboxOverlap)
-local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.HitboxPartPool)
-local HitboxTypes = require(ReplicatedStorage.Shared.Utils.HitboxTypes)
-local HitboxWindow = require(ReplicatedStorage.Shared.Utils.HitboxWindow)
+local HitboxOverlap = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxOverlap)
+local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxPartPool)
+local HitboxTypes = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxTypes)
+local HitboxWindow = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxWindow)
 local HurtboxHandler = require(ServerScriptService.Handlers.HurtboxHandler)
 
 local HitboxHandler = {

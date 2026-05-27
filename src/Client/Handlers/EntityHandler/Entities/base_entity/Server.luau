@@ -2,7 +2,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local janitor = require(ReplicatedStorage.Packages.janitor)
-local ReactiveData = require(ReplicatedStorage.Shared.Utils.ReactiveData)
+local ReactiveData = require(ReplicatedStorage.Shared.Utils.Data.ReactiveData)
 local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
 
 local BaseEntity = {}

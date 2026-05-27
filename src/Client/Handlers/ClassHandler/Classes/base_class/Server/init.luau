@@ -1,7 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bus = require(ReplicatedStorage.Shared.Bus)
 local Skills = require(ReplicatedStorage.Shared.Configs.Registries.Skills)
-local SkillContainer = require(ReplicatedStorage.Shared.Utils.SkillContainer)
+local SkillContainer = require(ReplicatedStorage.Shared.Utils.Config.SkillContainer)
 local janitor = require(ReplicatedStorage.Packages.janitor)
 
 local BaseClassServer = {}

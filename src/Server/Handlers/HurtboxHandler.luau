@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService")
 
 local BaseEntityServer = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Server)
 local Bus = require(ReplicatedStorage.Shared.Bus)
-local CombatSpace = require(ReplicatedStorage.Shared.Utils.CombatSpace)
+local CombatSpace = require(ReplicatedStorage.Shared.Utils.Combat.CombatSpace)
 
 local HurtboxHandler = {
 	dependencies = {},

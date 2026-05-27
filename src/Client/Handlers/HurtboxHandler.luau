@@ -3,7 +3,7 @@ local RunService = game:GetService("RunService")
 
 local BaseEntityClient = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Client)
 local Bus = require(ReplicatedStorage.Shared.Bus)
-local CombatSpace = require(ReplicatedStorage.Shared.Utils.CombatSpace)
+local CombatSpace = require(ReplicatedStorage.Shared.Utils.Combat.CombatSpace)
 local EntityHandler = require(ReplicatedStorage.Handlers.EntityHandler)
 local chrono = require(ReplicatedStorage.Packages.chrono)
 
