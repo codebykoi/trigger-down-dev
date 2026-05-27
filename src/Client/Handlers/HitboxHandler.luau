@@ -31,6 +31,8 @@ function HitboxHandler.Hitbox(_self: HitboxHandler, cframe: CFrame, size: Vector
 		part:Destroy()
 	end)
 
+	HurtboxHandler:SyncPositions()
+
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = HurtboxHandler.HurtboxesParts
@@ -45,6 +47,7 @@ function HitboxHandler.Hitbox(_self: HitboxHandler, cframe: CFrame, size: Vector
 		if entity == nil or debounce[entity] then
 			continue
 		end
+
 		debounce[entity] = true
 		part.Color = Color3.fromRGB(255, 121, 121)
 		table.insert(returnEntities, entity)

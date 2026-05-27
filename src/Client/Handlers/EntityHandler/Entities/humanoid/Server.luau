@@ -23,7 +23,7 @@ function HumanoidEntity.Init(self: HumanoidEntityServer)
 	local offset = self.Config.HurtboxOffset or CFrame.new(0, -0.5, 0)
 	local size = self.Config.HurtboxSize or Vector3.new(5, 6, 1.5)
 
-	HurtboxHandler:Make(self, primaryPart, primaryPart.CFrame * offset, size)
+	HurtboxHandler:Make(self, primaryPart, offset, size)
 end
 
 export type HumanoidEntityServer = typeof(HumanoidEntity.new(nil :: any, nil :: any, ""))

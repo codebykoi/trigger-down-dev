@@ -1,8 +1,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BaseEntityServer = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Server)
 local Bus = require(ReplicatedStorage.Shared.Bus)
+local CombatSpace = require(ReplicatedStorage.Shared.Utils.CombatSpace)
 
 local HurtboxHandler = {
 	dependencies = {},
@@ -16,44 +18,60 @@ type Entity = BaseEntityServer.Entity
 
 export type Hurtbox = {
 	Owner: Entity,
-	WeldPart: Instance,
+	RootPart: BasePart,
+	Offset: CFrame,
 	Part: Part,
 }
 
 local Hurtbox = {}
 Hurtbox.__index = Hurtbox
 
-function Hurtbox.new(owner: Entity, weldPart: Instance, cframe: CFrame, size: Vector3): Hurtbox
+function HurtboxHandler.GetCombatCFrame(_self: HurtboxHandler, entity: Entity): CFrame?
+	local model = entity.Model
+	if model == nil then
+		return nil
+	end
+	return CombatSpace.getRootCFrame(model)
+end
+
+function HurtboxHandler.SyncPositions(self: HurtboxHandler)
+	for _, hurtbox in self.Hurtboxes do
+		local rootCFrame = self:GetCombatCFrame(hurtbox.Owner)
+		if rootCFrame then
+			hurtbox.Part.CFrame = rootCFrame * hurtbox.Offset
+		end
+	end
+end
+
+function Hurtbox.new(owner: Entity, rootPart: BasePart, offset: CFrame, size: Vector3): Hurtbox
 	local self = setmetatable({}, Hurtbox)
 
 	local part = Instance.new("Part")
-	part.Anchored = false
+	part.Anchored = true
 	part.CanCollide = false
+	part.CanQuery = true
 	part.CastShadow = false
 	part.Material = Enum.Material.SmoothPlastic
 	part.Massless = true
 	part.Transparency = 0.85
 	part.Color = Color3.fromRGB(97, 255, 103)
 	part.Size = size
-	part.CFrame = cframe
 	part.Name = "Hurtbox"
 	part:AddTag("Hurtbox")
 	part.Parent = workspace.Temp
 
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = part
-	weld.Part1 = weldPart
-	weld.Parent = part
-
 	self.Part = part
 	self.Owner = owner
-	self.WeldPart = weldPart
+	self.RootPart = rootPart
+	self.Offset = offset
 
 	return self
 end
 
-function HurtboxHandler.Make(self: HurtboxHandler, owner: Entity, weldPart: Instance, cframe: CFrame, size: Vector3): Hurtbox
-	local hurtbox = Hurtbox.new(owner, weldPart, cframe, size)
+function HurtboxHandler.Make(self: HurtboxHandler, owner: Entity, rootPart: BasePart, offset: CFrame, size: Vector3): Hurtbox
+	local rootCFrame = self:GetCombatCFrame(owner) or rootPart.CFrame
+	local hurtbox = Hurtbox.new(owner, rootPart, offset, size)
+	hurtbox.Part.CFrame = rootCFrame * offset
 
 	if owner.Model:FindFirstChild("Hurtboxes") == nil then
 		local folder = Instance.new("Folder")
@@ -92,6 +110,12 @@ function HurtboxHandler.GetEntityFromPart(self: HurtboxHandler, hurtboxPart: Par
 end
 
 function HurtboxHandler.OnInit(_self: HurtboxHandler)
+	RunService.Heartbeat:Connect(function()
+		task.defer(function()
+			HurtboxHandler:SyncPositions()
+		end)
+	end)
+
 	Players.PlayerAdded:Connect(function(player: Player)
 		for _, hurtbox in HurtboxHandler.Hurtboxes do
 			Bus.Hurtbox.RegisterHurtbox:FireClient(player, hurtbox.Part, hurtbox.Owner.UID)
