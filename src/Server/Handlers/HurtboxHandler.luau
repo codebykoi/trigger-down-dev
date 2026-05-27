@@ -56,8 +56,8 @@ function Hurtbox.new(owner: Entity, rootPart: BasePart, offset: CFrame, size: Ve
 	part.Transparency = 0.85
 	part.Color = Color3.fromRGB(97, 255, 103)
 	part.Size = size
-	part.Name = "Hurtbox"
-	part:AddTag("Hurtbox")
+	part.Name = "ServerHurtbox"
+	part:AddTag("ServerHurtbox")
 	part.Parent = workspace.Temp
 
 	self.Part = part

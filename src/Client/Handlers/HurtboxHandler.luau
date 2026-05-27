@@ -9,6 +9,8 @@ local chrono = require(ReplicatedStorage.Packages.chrono)
 
 local ChronoEntity = chrono.Entity
 
+local CLIENT_HURTBOX_COLOR = Color3.fromRGB(84, 178, 255)
+
 local function getGameEntityLink(data: any): { entityId: string, uid: string }?
 	if type(data) ~= "table" or type(data.entityId) ~= "string" or type(data.uid) ~= "string" then
 		return nil
@@ -16,56 +18,166 @@ local function getGameEntityLink(data: any): { entityId: string, uid: string }?
 	return data
 end
 
+local function getClientHurtboxFolder(): Folder
+	local temp = workspace:FindFirstChild("Temp")
+	if temp == nil then
+		temp = Instance.new("Folder")
+		temp.Name = "Temp"
+		temp.Parent = workspace
+	end
+
+	local folder = temp:FindFirstChild("ClientHurtboxes")
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = "ClientHurtboxes"
+		folder.Parent = temp
+	end
+
+	return folder :: Folder
+end
+
 local HurtboxHandler = {
 	dependencies = { "EntityHandler" },
 
+	ClientHurtboxes = {} :: { ClientHurtbox },
 	HurtboxesParts = {} :: { Part },
 	PartToEntityMap = {} :: { [Part]: BaseEntityClient.Entity },
-	PartOffsetMap = {} :: { [Part]: CFrame },
+	ServerPartToClient = {} :: { [Part]: Part },
 }
 
 type Entity = BaseEntityClient.Entity
+
+export type ClientHurtbox = {
+	Part: Part,
+	Entity: Entity,
+	Offset: CFrame,
+	Size: Vector3,
+	ServerPart: Part?,
+}
 
 function HurtboxHandler.GetEntityFromPart(self: HurtboxHandler, hurtboxPart: Part): Entity?
 	return self.PartToEntityMap[hurtboxPart]
 end
 
 function HurtboxHandler.SyncPositions(self: HurtboxHandler)
-	for _, hurtboxPart in self.HurtboxesParts do
-		local entity = self.PartToEntityMap[hurtboxPart]
-		local offset = self.PartOffsetMap[hurtboxPart]
-		if entity == nil or offset == nil then
-			continue
-		end
-
-		local model = entity.Model
+	for _, hurtbox in self.ClientHurtboxes do
+		local model = hurtbox.Entity.Model
 		if model == nil then
 			continue
 		end
 
 		local rootCFrame = CombatSpace.getRootCFrame(model)
 		if rootCFrame then
-			hurtboxPart.CFrame = rootCFrame * offset
+			hurtbox.Part.CFrame = rootCFrame * hurtbox.Offset
 		end
 	end
 end
 
-function HurtboxHandler._trackHurtbox(self: HurtboxHandler, hurtboxPart: Part, entity: Entity)
-	table.insert(self.HurtboxesParts, hurtboxPart)
-	self.PartToEntityMap[hurtboxPart] = entity
-	self.PartOffsetMap[hurtboxPart] = entity.Config.HurtboxOffset or CFrame.new(0, -0.5, 0)
+function HurtboxHandler._createClientMirror(
+	self: HurtboxHandler,
+	entity: Entity,
+	size: Vector3,
+	offset: CFrame,
+	serverPart: Part?
+): ClientHurtbox
+	local part = Instance.new("Part")
+	part.Name = "ClientHurtbox"
+	part.Size = size
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Massless = true
+	part.Material = Enum.Material.SmoothPlastic
+	part.Transparency = 0.85
+	part.Color = CLIENT_HURTBOX_COLOR
+	part:AddTag("ClientHurtbox")
+	part.Parent = getClientHurtboxFolder()
+
+	local model = entity.Model
+	if model then
+		local rootCFrame = CombatSpace.getRootCFrame(model)
+		if rootCFrame then
+			part.CFrame = rootCFrame * offset
+		end
+	end
+
+	local hurtbox: ClientHurtbox = {
+		Part = part,
+		Entity = entity,
+		Offset = offset,
+		Size = size,
+		ServerPart = serverPart,
+	}
+
+	table.insert(self.ClientHurtboxes, hurtbox)
+	table.insert(self.HurtboxesParts, part)
+	self.PartToEntityMap[part] = entity
+
+	if serverPart then
+		self.ServerPartToClient[serverPart] = part
+		serverPart.Destroying:Connect(function()
+			self:_destroyClientMirror(hurtbox)
+		end)
+	end
+
+	part.Destroying:Connect(function()
+		self:_destroyClientMirror(hurtbox)
+	end)
+
+	return hurtbox
 end
 
-function HurtboxHandler._untrackHurtbox(self: HurtboxHandler, hurtboxPart: Part)
-	local index = table.find(self.HurtboxesParts, hurtboxPart)
-	if index then
-		table.remove(self.HurtboxesParts, index)
+function HurtboxHandler._destroyClientMirror(self: HurtboxHandler, hurtbox: ClientHurtbox)
+	local clientIndex = table.find(self.ClientHurtboxes, hurtbox)
+	if clientIndex then
+		table.remove(self.ClientHurtboxes, clientIndex)
 	end
-	self.PartToEntityMap[hurtboxPart] = nil
-	self.PartOffsetMap[hurtboxPart] = nil
+
+	local partIndex = table.find(self.HurtboxesParts, hurtbox.Part)
+	if partIndex then
+		table.remove(self.HurtboxesParts, partIndex)
+	end
+
+	self.PartToEntityMap[hurtbox.Part] = nil
+
+	if hurtbox.ServerPart then
+		self.ServerPartToClient[hurtbox.ServerPart] = nil
+	end
+
+	if hurtbox.Part.Parent then
+		hurtbox.Part:Destroy()
+	end
+end
+
+function HurtboxHandler._registerFromServerPart(self: HurtboxHandler, serverPart: Part, entity: Entity)
+	if self.ServerPartToClient[serverPart] then
+		return
+	end
+
+	local offset = entity.Config.HurtboxOffset or CFrame.new(0, -0.5, 0)
+	local size = entity.Config.HurtboxSize or serverPart.Size
+
+	self:_createClientMirror(entity, size, offset, serverPart)
+end
+
+function HurtboxHandler._unregisterFromServerPart(self: HurtboxHandler, serverPart: Part)
+	local clientPart = self.ServerPartToClient[serverPart]
+	if clientPart == nil then
+		return
+	end
+
+	for _, hurtbox in self.ClientHurtboxes do
+		if hurtbox.Part == clientPart then
+			self:_destroyClientMirror(hurtbox)
+			break
+		end
+	end
 end
 
 function HurtboxHandler.OnInit(self: HurtboxHandler)
+	getClientHurtboxFolder()
+
 	RunService.Heartbeat:Connect(function()
 		task.defer(function()
 			self:SyncPositions()
@@ -88,22 +200,22 @@ function HurtboxHandler.OnInit(self: HurtboxHandler)
 	end)
 
 	Bus.Hurtbox.RegisterHurtbox.OnClientEvent:Connect(function(hurtboxPart: Instance, entityUID: string)
-		if hurtboxPart == nil then
+		if hurtboxPart == nil or not hurtboxPart:IsA("BasePart") then
 			return
 		end
 
 		local entity = EntityHandler:GetEntity(entityUID)
 		if entity then
-			self:_trackHurtbox(hurtboxPart :: Part, entity)
+			self:_registerFromServerPart(hurtboxPart, entity)
 		end
 	end)
 
 	Bus.Hurtbox.RemoveHurtbox.OnClientEvent:Connect(function(hurtboxPart: Instance)
-		if hurtboxPart == nil then
+		if hurtboxPart == nil or not hurtboxPart:IsA("BasePart") then
 			return
 		end
 
-		self:_untrackHurtbox(hurtboxPart :: Part)
+		self:_unregisterFromServerPart(hurtboxPart)
 	end)
 end
 
@@ -120,14 +232,15 @@ function HurtboxHandler._registerHurtboxesForEntity(self: HurtboxHandler, model:
 	end
 
 	for _, hurtboxPart in hurtboxesFolder:GetChildren() do
-		if hurtboxPart:IsA("BasePart") and hurtboxPart.Name == "Hurtbox" then
-			self:_trackHurtbox(hurtboxPart, entity)
+		if hurtboxPart:IsA("BasePart") and (hurtboxPart.Name == "ServerHurtbox" or hurtboxPart.Name == "Hurtbox") then
+			self:_registerFromServerPart(hurtboxPart, entity)
 		end
 	end
 
 	hurtboxesFolder.ChildAdded:Connect(function(child)
-		if child:IsA("BasePart") and child.Name == "Hurtbox" then
-			self:_trackHurtbox(child, EntityHandler:GetEntity(entityUID) or entity)
+		if child:IsA("BasePart") and (child.Name == "ServerHurtbox" or child.Name == "Hurtbox") then
+			local resolvedEntity = EntityHandler:GetEntity(entityUID) or entity
+			self:_registerFromServerPart(child, resolvedEntity)
 		end
 	end)
 end
@@ -139,8 +252,8 @@ function HurtboxHandler._cleanupHurtboxesForModel(self: HurtboxHandler, model: M
 	end
 
 	for _, hurtboxPart in hurtboxesFolder:GetChildren() do
-		if hurtboxPart:IsA("BasePart") and hurtboxPart.Name == "Hurtbox" then
-			self:_untrackHurtbox(hurtboxPart)
+		if hurtboxPart:IsA("BasePart") then
+			self:_unregisterFromServerPart(hurtboxPart)
 		end
 	end
 end
