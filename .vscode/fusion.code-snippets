@@ -1,0 +1,21 @@
+{
+    "Fusion UI Imports": {
+        "prefix": "fusion-ui",
+        "body": [
+            "local Peek = fusion.peek",
+            "local Children = fusion.Children",
+            "local OnEvent = fusion.OnEvent",
+            "",
+            "local UI = fusion.scoped({",
+            "    Hydrate = fusion.Hydrate,",
+            "    Value = fusion.Value,",
+            "    Observer = fusion.Observer,",
+            "    Tween = fusion.Tween,",
+            "    Spring = fusion.Spring,",
+            "    Computed = fusion.Computed,",
+            "    New = fusion.New,",
+            "})"
+        ],
+        "description": "Fusion UI setup with common imports and scoped UI object"
+    }
+}

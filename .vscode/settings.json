@@ -1,0 +1,7 @@
+{
+    "luau-lsp.studioPlugin.enabled": true,
+    "stylua.targetReleaseVersion": "latest",
+    "luau-lsp.sourcemap.rojoProjectFile": "",
+    "luau-lsp.sourcemap.enabled": true,
+    "luau-lsp.sourcemap.autogenerate": false
+}
