@@ -1,4 +1,6 @@
-local HitboxTypes = require(script.Parent.HitboxTypes)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local HitboxTypes = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxTypes)
 
 type HitboxShape = HitboxTypes.HitboxShape
 type HitResult = HitboxTypes.HitResult

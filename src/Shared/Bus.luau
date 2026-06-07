@@ -65,4 +65,24 @@ return {
         RegisterHurtbox = Packet("HurtboxRegisterHurtbox", Packet.Instance, Packet.String),
         RemoveHurtbox = Packet("HurtboxRemoveHurtbox", Packet.Instance),
     },
+
+    Hitbox = {
+        Claim = Packet("HitboxClaim", Packet.Any),
+    },
+
+    Combat = {
+        Hitlag = Packet("CombatHitlag", { Packet.String }, Packet.NumberU16),
+    },
+
+    Physics = {
+        RequestAction = Packet("PhysicsRequestAction", Packet.Any),
+        StartAction = Packet("PhysicsStartAction", Packet.String, Packet.Any),
+        Snapshot = Packet("PhysicsSnapshot", Packet.Any),
+        EndAction = Packet("PhysicsEndAction", Packet.String, Packet.String, Packet.String),
+        Event = Packet("PhysicsEvent", Packet.String, Packet.String, Packet.Any),
+    },
+
+    Knockback = {
+        WallHit = Packet("KnockbackWallHit", Packet.String),
+    },
 }

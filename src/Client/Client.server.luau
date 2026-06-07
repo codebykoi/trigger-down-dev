@@ -1,7 +1,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local chrono = require(ReplicatedStorage.Packages.chrono)
-local Bus = require(ReplicatedStorage.Shared.Bus)
+local _Bus = require(ReplicatedStorage.Shared.Bus)
+local _Cmdr = require(ReplicatedStorage:WaitForChild("CmdrClient"))
 local Crystal = require(ReplicatedStorage.Shared.Utils.Crystal.Crystal)
 
 for i,v in ReplicatedStorage.Handlers:GetChildren() do

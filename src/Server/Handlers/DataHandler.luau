@@ -30,7 +30,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local RunService = game:GetService("RunService")
-local DataConfig = ReplicatedStorage.Handlers.Data.Config
+local DataConfig = ReplicatedStorage.Handlers.DataHandlerClient.Config
 
 local Bus = require(ReplicatedStorage.Shared.Bus)
 local K = require(DataConfig.Kinds)

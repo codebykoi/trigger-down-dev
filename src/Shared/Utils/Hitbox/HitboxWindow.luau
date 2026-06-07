@@ -3,7 +3,6 @@ local RunService = game:GetService("RunService")
 
 local CombatConstants = require(ReplicatedStorage.Shared.Utils.Combat.CombatConstants)
 local CombatSpace = require(ReplicatedStorage.Shared.Utils.Combat.CombatSpace)
-local HitboxOverlap = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxOverlap)
 local HitboxPartPool = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxPartPool)
 local HitboxTypes = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxTypes)
 local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
@@ -17,8 +16,17 @@ export type HitboxWindowContext = {
 	SyncPositions: () -> (),
 	HurtboxParts: { Part },
 	GetEntityFromPart: (Part) -> any?,
+	QueryOverlap: ((
+		CFrame,
+		Vector3,
+		HitboxTypes.HitboxShape?,
+		{ Part },
+		(Part) -> any?,
+		{ Exclude: { any }? }?
+	) -> { HitResult })?,
 	EnableOverlap: boolean?,
 	DefaultDebugVisual: boolean?,
+	IsDebugVisualEnabled: (() -> boolean)?,
 }
 
 local HitboxWindow = {}
@@ -165,7 +173,13 @@ function HitboxWindow:_getHitboxSize(currentFrame: number): Vector3
 end
 
 function HitboxWindow:_updateVisual(hitboxCFrame: CFrame, hitboxSize: Vector3)
-	if not self.DebugVisual then
+	local debugVisualEnabled = self.DebugVisual
+	if debugVisualEnabled and self.Context.IsDebugVisualEnabled then
+		debugVisualEnabled = self.Context.IsDebugVisualEnabled()
+	end
+
+	if not debugVisualEnabled then
+		self:_releaseVisual()
 		return
 	end
 
@@ -255,9 +269,16 @@ function HitboxWindow:Step()
 		return
 	end
 
+	local queryOverlap = self.Context.QueryOverlap
+	if queryOverlap == nil then
+		warn("[HitboxWindow] EnableOverlap requires QueryOverlap")
+		self:Cancel()
+		return
+	end
+
 	self.Context.SyncPositions()
 
-	local results = HitboxOverlap.query(
+	local results = queryOverlap(
 		hitboxCFrame,
 		hitboxSize,
 		self.Spec.Shape,

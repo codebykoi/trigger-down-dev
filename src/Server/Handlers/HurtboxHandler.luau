@@ -1,10 +1,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
-local BaseEntityServer = require(ReplicatedStorage.Handlers.EntityHandler.Entities.base_entity.Server)
+local BaseEntityServer = require(ServerScriptService.Handlers.EntityHandler.Entities.base_entity.Server)
 local Bus = require(ReplicatedStorage.Shared.Bus)
 local CombatSpace = require(ReplicatedStorage.Shared.Utils.Combat.CombatSpace)
+local DebugFlags = require(ReplicatedStorage.Shared.Utils.Debug.DebugFlags)
 
 local HurtboxHandler = {
 	dependencies = {},
@@ -23,8 +25,15 @@ export type Hurtbox = {
 	Part: Part,
 }
 
+local VISIBLE_TRANSPARENCY = 0.85
+local HIDDEN_TRANSPARENCY = 1
+
 local Hurtbox = {}
 Hurtbox.__index = Hurtbox
+
+local function getHurtboxTransparency(): number
+	return if DebugFlags.IsEnabled("hurtboxes") then VISIBLE_TRANSPARENCY else HIDDEN_TRANSPARENCY
+end
 
 function HurtboxHandler.GetCombatCFrame(_self: HurtboxHandler, entity: Entity): CFrame?
 	local model = entity.Model
@@ -35,8 +44,14 @@ function HurtboxHandler.GetCombatCFrame(_self: HurtboxHandler, entity: Entity): 
 end
 
 function HurtboxHandler.SyncPositions(self: HurtboxHandler)
-	for _, hurtbox in self.Hurtboxes do
-		local rootCFrame = self:GetCombatCFrame(hurtbox.Owner)
+	for i = #self.Hurtboxes, 1, -1 do
+		local hurtbox = self.Hurtboxes[i]
+		local owner = hurtbox.Owner
+		if owner._destroyed or owner.Model == nil or not owner.Model:IsDescendantOf(game) then
+			continue
+		end
+
+		local rootCFrame = self:GetCombatCFrame(owner)
 		if rootCFrame then
 			hurtbox.Part.CFrame = rootCFrame * hurtbox.Offset
 		end
@@ -53,8 +68,8 @@ function Hurtbox.new(owner: Entity, rootPart: BasePart, offset: CFrame, size: Ve
 	part.CastShadow = false
 	part.Material = Enum.Material.SmoothPlastic
 	part.Massless = true
-	part.Transparency = 0.85
-	part.Color = Color3.fromRGB(84, 178, 255)
+	part.Transparency = getHurtboxTransparency()
+	part.Color = Color3.fromRGB(90, 255, 84)
 	part.Size = size
 	part.Name = "ServerHurtbox"
 	part:AddTag("ServerHurtbox")
@@ -109,7 +124,14 @@ function HurtboxHandler.GetEntityFromPart(self: HurtboxHandler, hurtboxPart: Par
 	return self.PartToEntityMap[hurtboxPart]
 end
 
-function HurtboxHandler.OnInit(_self: HurtboxHandler)
+function HurtboxHandler.ApplyDebugVisibility(self: HurtboxHandler)
+	local transparency = getHurtboxTransparency()
+	for _, hurtbox in self.Hurtboxes do
+		hurtbox.Part.Transparency = transparency
+	end
+end
+
+function HurtboxHandler.OnInit(self: HurtboxHandler)
 	RunService.Heartbeat:Connect(function()
 		HurtboxHandler:SyncPositions()
 	end)
@@ -125,6 +147,10 @@ function HurtboxHandler.OnInit(_self: HurtboxHandler)
 			Bus.Hurtbox.RegisterHurtbox:FireClient(player, hurtbox.Part, hurtbox.Owner.UID)
 		end
 	end
+
+	DebugFlags.OnChanged("hurtboxes", function()
+		self:ApplyDebugVisibility()
+	end)
 end
 
 function HurtboxHandler.OnStart(_self: HurtboxHandler) end

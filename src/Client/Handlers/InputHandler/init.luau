@@ -1,9 +1,12 @@
 --!strict
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local ClassHandler = require(script.Parent.ClassHandler)
+local ClassHandler = require(script.Parent.ClassHandlerClient)
+local EntityHandler = require(script.Parent.EntityHandlerClient)
+local PhysicsHandlerClient = require(script.Parent.PhysicsHandlerClient)
 local Skills = require(ReplicatedStorage.Shared.Configs.Registries.Skills)
 
 local INPUT_SLOTS: { Enum.KeyCode | Enum.UserInputType } = {
@@ -17,7 +20,7 @@ local INPUT_SLOTS: { Enum.KeyCode | Enum.UserInputType } = {
 type InputBinding = Enum.KeyCode | Enum.UserInputType
 
 local InputHandler = {
-	dependencies = { "ClassHandler" },
+	dependencies = { "ClassHandlerClient", "EntityHandlerClient", "PhysicsHandlerClient" },
 }
 
 function InputHandler.OnInit(self: InputHandler)
@@ -108,6 +111,15 @@ function InputHandler.OnInputBegan(self: InputHandler, input: InputObject, gameP
 	local classInstance = ClassHandler.CurrentClass
 	if classInstance == nil then
 		return
+	end
+
+	local localPlayer = Players.LocalPlayer
+	local character = localPlayer.Character
+	if character then
+		local localEntity = EntityHandler.ModelToEntity[character]
+		if localEntity and not PhysicsHandlerClient:CanDriveMovement(localEntity) then
+			return
+		end
 	end
 
 	local bindingKey: InputBinding? = nil

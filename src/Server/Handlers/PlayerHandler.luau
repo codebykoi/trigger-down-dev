@@ -1,5 +1,7 @@
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local chrono = require(ReplicatedStorage.Packages.chrono)
 local EntityHandler = require(script.Parent.EntityHandler)
 
 local PlayerHandler = {
@@ -26,6 +28,20 @@ function PlayerHandler.OnInit(self: PlayerHandler)
 
 		entity.Data.Owner = player
 		self.PlayerEntity[player] = entity
+
+		task.spawn(function()
+			for _ = 1, 50 do
+				local chronoEntity = chrono.Holder.GetEntityFromPlayer(player)
+				if chronoEntity then
+					chrono.Entity.SetData(chronoEntity, {
+						entityId = "humanoid",
+						uid = entity.UID,
+					})
+					break
+				end
+				task.wait(0.1)
+			end
+		end)
 
 		entity.LocalEvents.OnDestroy:Connect(function()
 			self.PlayerEntity[player] = nil
