@@ -40,6 +40,8 @@ return {
     Class = {
         -- Client -> Server: Request class change
         RequestChange = Packet("ClassRequestChange", Packet.Any :: string?), -- classId
+        -- Client -> Server: Request current class snapshot
+        GetCurrent = Packet("ClassGetCurrent", Packet.Nil):Response(Packet.Any),
         -- Server -> Client: Class selected/loaded
         Loaded = Packet("ClassLoaded", Packet.String), -- classId
         -- Server -> Client: Class removed
@@ -72,17 +74,5 @@ return {
 
     Combat = {
         Hitlag = Packet("CombatHitlag", { Packet.String }, Packet.NumberU16),
-    },
-
-    Physics = {
-        RequestAction = Packet("PhysicsRequestAction", Packet.Any),
-        StartAction = Packet("PhysicsStartAction", Packet.String, Packet.Any),
-        Snapshot = Packet("PhysicsSnapshot", Packet.Any),
-        EndAction = Packet("PhysicsEndAction", Packet.String, Packet.String, Packet.String),
-        Event = Packet("PhysicsEvent", Packet.String, Packet.String, Packet.Any),
-    },
-
-    Knockback = {
-        WallHit = Packet("KnockbackWallHit", Packet.String),
     },
 }

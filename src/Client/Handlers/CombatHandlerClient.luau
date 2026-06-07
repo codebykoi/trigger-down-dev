@@ -11,9 +11,6 @@ type CombatStateName =
 	| "Stunned"
 	| "IFrame"
 	| "Dead"
-	| "Knockback"
-	| "WallStun"
-	| "Recovering"
 
 local CombatHandler = {
 	dependencies = { "EntityHandlerClient" },
@@ -68,21 +65,9 @@ function CombatHandler.IsDead(self: CombatHandler, entity: Entity): boolean
 	return self:IsInState(entity, "Dead")
 end
 
-function CombatHandler.IsKnockback(self: CombatHandler, entity: Entity): boolean
-	return self:IsInState(entity, "Knockback")
-end
-
-function CombatHandler.IsWallStun(self: CombatHandler, entity: Entity): boolean
-	return self:IsInState(entity, "WallStun")
-end
-
-function CombatHandler.IsRecovering(self: CombatHandler, entity: Entity): boolean
-	return self:IsInState(entity, "Recovering")
-end
-
 function CombatHandler.CanAct(self: CombatHandler, entity: Entity): boolean
 	local state = self:GetState(entity)
-	if state == "Dead" or state == "Stunned" or state == "Knockback" or state == "WallStun" or state == "Recovering" then
+	if state == "Dead" or state == "Stunned" then
 		return false
 	end
 	return true
@@ -90,7 +75,7 @@ end
 
 function CombatHandler.CanBeHit(self: CombatHandler, entity: Entity): boolean
 	local state = self:GetState(entity)
-	return state ~= "IFrame" and state ~= "Dead" and state ~= "Recovering"
+	return state ~= "IFrame" and state ~= "Dead"
 end
 
 function CombatHandler.OnInit(_self: CombatHandler)

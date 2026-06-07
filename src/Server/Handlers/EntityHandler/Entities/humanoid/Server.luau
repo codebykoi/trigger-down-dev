@@ -1,4 +1,4 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local BaseServer = require(ServerScriptService.Handlers.EntityHandler.Entities.base_entity.Server)
@@ -23,6 +23,12 @@ function HumanoidEntity.Init(self: HumanoidEntityServer)
 	local primaryPart = self.Model.PrimaryPart
 	if primaryPart == nil then
 		return
+	end
+
+	if Players:GetPlayerFromCharacter(self.Model) == nil then
+		pcall(function()
+			primaryPart:SetNetworkOwner(nil)
+		end)
 	end
 
 	local offset = self.Config.HurtboxOffset or CFrame.new(0, -0.5, 0)

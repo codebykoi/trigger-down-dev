@@ -13,6 +13,7 @@ local ClassHandlerClient = {
 
 function ClassHandlerClient.OnInit(self: ClassHandlerClient)
     self.CurrentClass = nil
+    self.CurrentClassId = nil
 end
 
 function ClassHandlerClient.OnStart(self: ClassHandlerClient)
@@ -39,13 +40,28 @@ function ClassHandlerClient.OnStart(self: ClassHandlerClient)
 
         self.CurrentClass:RemoveSkillInstance(instanceId)
     end)
+
+    task.spawn(function()
+        local snapshot = Bus.Class.GetCurrent:Fire()
+        if type(snapshot) ~= "table" or type(snapshot.ClassId) ~= "string" then
+            return
+        end
+
+        self:LoadClass(snapshot.ClassId, snapshot.Skills)
+    end)
 end
 
 function ClassHandlerClient.RequestClassChange(self: ClassHandlerClient, classId: string?)
     Bus.Class.RequestChange:Fire(classId)
 end
 
-function ClassHandlerClient.LoadClass(self: ClassHandlerClient, classId: string)
+function ClassHandlerClient.LoadClass(self: ClassHandlerClient, classId: string, skillSnapshots: { any }?)
+    if self.CurrentClass ~= nil and self.CurrentClassId == classId then
+        self:_applySkillSnapshot(skillSnapshots)
+        self.Events.ClassLoaded:Fire(classId)
+        return
+    end
+
     self:RemoveClass()
 
     local classEntry = Classes:GetClass(classId)
@@ -64,12 +80,36 @@ function ClassHandlerClient.LoadClass(self: ClassHandlerClient, classId: string)
     
     local instance = classInstance.new(classEntry.config)
     self.CurrentClass = instance
+    self.CurrentClassId = classId
     
     instance:OnInit()
+    self:_applySkillSnapshot(skillSnapshots)
 
     self.Events.ClassLoaded:Fire(classId)
 
     print(`Class {classId} loaded`)
+end
+
+function ClassHandlerClient._applySkillSnapshot(self: ClassHandlerClient, skillSnapshots: { any }?)
+    if self.CurrentClass == nil or type(skillSnapshots) ~= "table" then
+        return
+    end
+
+    for _, skillSnapshot in skillSnapshots do
+        if type(skillSnapshot) ~= "table" then
+            continue
+        end
+
+        local instanceId = skillSnapshot.InstanceId
+        local skillId = skillSnapshot.SkillId
+        if type(instanceId) ~= "number" or type(skillId) ~= "string" then
+            continue
+        end
+
+        if self.CurrentClass:GetSkillInstance(instanceId) == nil then
+            self.CurrentClass:AddSkill(skillId, instanceId)
+        end
+    end
 end
 
 function ClassHandlerClient.RemoveClass(self: ClassHandlerClient)
@@ -77,6 +117,7 @@ function ClassHandlerClient.RemoveClass(self: ClassHandlerClient)
         self.CurrentClass:Destroy()
         self.CurrentClass = nil
     end
+    self.CurrentClassId = nil
 
     self.Events.ClassRemoved:Fire()
 end

@@ -13,12 +13,6 @@ return ConfigMerge.extend(MasterSkillConfig, {
 
 	AttackFrames = 5,
 	HitlagFrames = 6,
-	JuggleCap = 4,
-	KnockbackImpulse = 130,
-	AttackLunge = {
-		Distance = 5,
-		Frames = 5,
-	},
 	Hitboxes = {
 		{
 			Anchor = "FollowOwner",

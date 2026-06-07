@@ -14,6 +14,31 @@ local ClassHandlerServer = {
 
 function ClassHandlerServer.OnInit(self: ClassHandlerServer)
     self.Classes = {}
+    self.ClassIds = {}
+end
+
+function ClassHandlerServer.GetClassSnapshot(self: ClassHandlerServer, player: Player)
+    local classId = self.ClassIds[player]
+    local classInstance = self.Classes[player]
+    if classId == nil or classInstance == nil then
+        return {
+            ClassId = nil,
+            Skills = {},
+        }
+    end
+
+    local skills = {}
+    for instanceId, skillInstance in classInstance.SkillContainer.Instances do
+        table.insert(skills, {
+            InstanceId = instanceId,
+            SkillId = skillInstance.SkillId,
+        })
+    end
+
+    return {
+        ClassId = classId,
+        Skills = skills,
+    }
 end
 
 function ClassHandlerServer.RouteSkillInvoke(
@@ -49,6 +74,10 @@ function ClassHandlerServer.OnStart(self: ClassHandlerServer)
         self:RouteSkillInvoke(player, skillId, instanceId, action, payload)
     end)
 
+    Bus.Class.GetCurrent.OnServerInvoke = function(player: Player)
+        return self:GetClassSnapshot(player)
+    end
+
     Bus.Class.RequestChange.OnServerEvent:Connect(function(player: Player, classId: string?)
         if not classId then
             self:RemoveClass(player)
@@ -58,11 +87,20 @@ function ClassHandlerServer.OnStart(self: ClassHandlerServer)
         self:LoadClass(player, classId)
     end)
 
-    Players.PlayerAdded:Connect(function(plr: Player)
+    local function playerAdded(plr: Player)
         plr.CharacterAdded:Connect(function()
             self:LoadClass(plr, "warrior")
         end)
-    end)
+
+        if plr.Character then
+            self:LoadClass(plr, "warrior")
+        end
+    end
+
+    Players.PlayerAdded:Connect(playerAdded)
+    for _, plr in Players:GetPlayers() do
+        playerAdded(plr)
+    end
 
     Players.PlayerRemoving:Connect(function(plr: Player)
         self:RemoveClass(plr)
@@ -92,8 +130,14 @@ function ClassHandlerServer.LoadClass(self: ClassHandlerServer, player: Player, 
     end
 
     self.Classes[player] = classInstance.new(player, config)
+    self.ClassIds[player] = classId
     self.Classes[player]:OnInit()
-    player.Character.Humanoid.WalkSpeed = config.WalkSpeed
+
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid.WalkSpeed = config.WalkSpeed
+    end
     
     self.Events.ClassLoaded:Fire(player, classId)
     Bus.Class.Loaded:FireClient(player, classId)
@@ -111,6 +155,7 @@ function ClassHandlerServer.RemoveClass(self: ClassHandlerServer, player: Player
 
     self.Classes[player]:Destroy()
     self.Classes[player] = nil
+    self.ClassIds[player] = nil
 
     self.Events.ClassRemoved:Fire(player)
     Bus.Class.Removed:FireClient(player)

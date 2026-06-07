@@ -22,9 +22,6 @@ local STATE_COLORS: { [string]: Color3 } = {
 	Stunned = Color3.fromRGB(255, 220, 80),
 	IFrame = Color3.fromRGB(80, 200, 255),
 	Dead = Color3.fromRGB(220, 80, 80),
-	Knockback = Color3.fromRGB(255, 120, 180),
-	WallStun = Color3.fromRGB(255, 140, 60),
-	Recovering = Color3.fromRGB(220, 220, 255),
 }
 
 local FsmDebugHandler = {
@@ -65,12 +62,7 @@ local function buildFsmText(entity: Entity, session: any?): string
 		table.insert(lines, `Stun: {formatSeconds(params.stunRemaining)}`)
 		table.insert(lines, `IFrame: {formatSeconds(params.iFrameRemaining)}`)
 		table.insert(lines, `Attack: {formatSeconds(params.attackRemaining)}`)
-		table.insert(lines, `KB: {formatSeconds(params.knockbackRemaining)}`)
-		table.insert(lines, `Wall: {formatSeconds(params.wallStunRemaining)}`)
-		table.insert(lines, `Rec: {formatSeconds(params.recoveringRemaining)}`)
 		table.insert(lines, `Hitlag: {formatSeconds(params.hitlagRemaining)}`)
-		table.insert(lines, `Juggle: {params.juggleCount}`)
-		table.insert(lines, `Vel: {string.format("%.1f", params.velocity.Magnitude)}`)
 		table.insert(lines, `CanHit: {session:CanBeHit()}`)
 		table.insert(lines, `CanAct: {session:CanAct()}`)
 

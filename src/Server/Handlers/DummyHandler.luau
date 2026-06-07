@@ -10,7 +10,7 @@ local ATTACKING_DUMMY_NAME = "AttackingDummy"
 local ATTACK_INTERVAL_SECONDS = 3
 
 local DummyHandler = {
-	dependencies = { "EntityHandler", "CombatHandler", "HitboxHandler", "SimulationHandler" },
+	dependencies = { "EntityHandler", "CombatHandler", "HitboxHandler" },
 
 	Dummies = {} :: { [Model]: { gameEntity: any, chronoEntity: any, classInstance: any? } },
 }

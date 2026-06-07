@@ -157,9 +157,6 @@ local function shouldSkipTilt(): boolean
 	end
 
 	return CombatHandlerClient:IsStunned(entity)
-		or CombatHandlerClient:IsKnockback(entity)
-		or CombatHandlerClient:IsWallStun(entity)
-		or CombatHandlerClient:IsRecovering(entity)
 end
 
 local function applyTilt(dt: number)

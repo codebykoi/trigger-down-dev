@@ -1,10 +1,11 @@
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Bus = require(ReplicatedStorage.Shared.Bus)
 local BaseSkillClient = require(ReplicatedStorage.Handlers.ClassHandlerClient.Classes.base_class.Skills.base_skill.Client)
+local EntityHandler = require(ReplicatedStorage.Handlers.EntityHandlerClient)
 local HitboxHandler = require(ReplicatedStorage.Handlers.HitboxHandlerClient)
 local HitboxTypes = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxTypes)
-local PhysicsHandlerClient = require(ReplicatedStorage.Handlers.PhysicsHandlerClient)
 
 local SlashSkillClient = {}
 SlashSkillClient.__index = SlashSkillClient
@@ -28,16 +29,12 @@ function SlashSkillClient.Use(self: SlashSkillClient)
 	end
 
 	self._lastUse = os.clock()
-	local localEntity = PhysicsHandlerClient:GetLocalEntity()
-	local rootPart = localEntity and localEntity.Model and localEntity.Model.PrimaryPart
-	local attackLunge = self.Config.AttackLunge
-	if rootPart and type(attackLunge) == "table" then
-		PhysicsHandlerClient:PredictLunge(rootPart.CFrame.LookVector, attackLunge.Distance, attackLunge.Frames, false)
-	end
 
 	self:FireToServer("Use", {})
 
 	local attackStart = os.clock()
+	local character = Players.LocalPlayer.Character
+	local localEntity = if character then EntityHandler.ModelToEntity[character] else nil
 	local hitboxes = self.Config.Hitboxes
 	if localEntity and hitboxes then
 		for index, hitbox in hitboxes do

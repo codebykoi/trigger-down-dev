@@ -1,9 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
 
 local CombatConstants = require(ReplicatedStorage.Shared.Utils.Combat.CombatConstants)
-local Simulation = require(ServerScriptService.Handlers.SimulationHandler.Simulation)
-local SimulationConstants = require(ServerScriptService.Handlers.SimulationHandler.SimulationConstants)
 local janitor = require(ReplicatedStorage.Packages.janitor)
 local StateMachine = require(ReplicatedStorage.Shared.Libs.StateMachine)
 
@@ -13,45 +10,16 @@ export type CombatStateName =
 	| "Stunned"
 	| "IFrame"
 	| "Dead"
-	| "Knockback"
-	| "WallStun"
-	| "Recovering"
 
 local CombatSession = {}
 CombatSession.__index = CombatSession
-
-local function getRootPart(entity: any): BasePart?
-	local model = entity.Model
-	if model == nil then
-		return nil
-	end
-
-	local primaryPart = model.PrimaryPart
-	if primaryPart and primaryPart:IsA("BasePart") then
-		return primaryPart
-	end
-
-	return nil
-end
 
 function CombatSession.new(entity: any, onStateChanged: (CombatSession, CombatStateName?, CombatStateName) -> ())
 	local params = {
 		stunRemaining = 0,
 		iFrameRemaining = 0,
 		attackRemaining = 0,
-		velocity = Vector3.zero,
-		knockbackRemaining = 0,
-		recoveringRemaining = 0,
-		wallStunRemaining = 0,
 		hitlagRemaining = 0,
-		juggleCount = 0,
-		minWallBounceSpeed = SimulationConstants.MIN_WALL_BOUNCE_SPEED,
-		knockbackSpeed = 0,
-		tumbleSettled = false,
-		pendingKnockbackDirection = Vector3.zero,
-		pendingKnockbackImpulse = 0,
-		pendingKnockbackDuration = 0,
-		pendingKnockbackMinWallBounceSpeed = SimulationConstants.MIN_WALL_BOUNCE_SPEED,
 	}
 
 	local self: any
@@ -75,21 +43,8 @@ function CombatSession.new(entity: any, onStateChanged: (CombatSession, CombatSt
 				end,
 			},
 			Stunned = {
-				onEnter = function(fromState)
-					if fromState and (fromState.name == "Knockback" or fromState.name == "WallStun") then
-						params.knockbackRemaining = 0
-						params.wallStunRemaining = 0
-						params.velocity = Vector3.zero
-						params.knockbackSpeed = 0
-						Simulation.zeroVelocity(getRootPart(self.Entity))
-					end
-				end,
 				onUpdate = function(dt: number)
 					params.stunRemaining = math.max(0, params.stunRemaining - dt)
-					Simulation.zeroVelocity(getRootPart(self.Entity))
-					if params.stunRemaining <= 0 then
-						self:ApplyPendingKnockback()
-					end
 				end,
 			},
 			IFrame = {
@@ -99,28 +54,6 @@ function CombatSession.new(entity: any, onStateChanged: (CombatSession, CombatSt
 			},
 			Dead = {
 				onUpdate = function(_dt: number) end,
-			},
-			Knockback = {
-				onUpdate = function(_dt: number) end,
-			},
-			WallStun = {
-				onUpdate = function(_dt: number) end,
-			},
-			Recovering = {
-				onEnter = function()
-					params.recoveringRemaining = SimulationConstants.RECOVERING_SECONDS
-					params.knockbackRemaining = 0
-					params.wallStunRemaining = 0
-					params.velocity = Vector3.zero
-					params.minWallBounceSpeed = SimulationConstants.MIN_WALL_BOUNCE_SPEED
-					params.knockbackSpeed = 0
-					params.tumbleSettled = false
-					self:ResetJuggle()
-					Simulation.zeroVelocity(getRootPart(self.Entity))
-				end,
-				onUpdate = function(dt: number)
-					params.recoveringRemaining = math.max(0, params.recoveringRemaining - dt)
-				end,
 			},
 		},
 		transitions = {
@@ -145,70 +78,6 @@ function CombatSession.new(entity: any, onStateChanged: (CombatSession, CombatSt
 				to = "Idle",
 				condition = function()
 					return params.iFrameRemaining <= 0
-				end,
-				priority = 1,
-			},
-			{
-				from = { "Knockback", "WallStun" },
-				to = "Stunned",
-				condition = function()
-					return params.stunRemaining > 0
-				end,
-				priority = 4,
-			},
-			{
-				from = "*",
-				to = "WallStun",
-				condition = function()
-					return params.wallStunRemaining > 0
-				end,
-				priority = 3,
-			},
-			{
-				from = "*",
-				to = "Knockback",
-				condition = function()
-					return params.knockbackRemaining > 0 and params.stunRemaining <= 0
-				end,
-				priority = 2,
-			},
-			{
-				from = "Knockback",
-				to = "Recovering",
-				condition = function()
-					return params.tumbleSettled
-				end,
-				priority = 1,
-			},
-			{
-				from = "WallStun",
-				to = "Knockback",
-				condition = function()
-					return params.wallStunRemaining <= 0 and params.knockbackRemaining > 0
-				end,
-				priority = 1,
-			},
-			{
-				from = "WallStun",
-				to = "Recovering",
-				condition = function()
-					return params.wallStunRemaining <= 0 and params.tumbleSettled
-				end,
-				priority = 1,
-			},
-			{
-				from = "Recovering",
-				to = "Stunned",
-				condition = function()
-					return params.recoveringRemaining <= 0 and params.stunRemaining > 0
-				end,
-				priority = 2,
-			},
-			{
-				from = "Recovering",
-				to = "Idle",
-				condition = function()
-					return params.recoveringRemaining <= 0
 				end,
 				priority = 1,
 			},
@@ -256,24 +125,8 @@ function CombatSession:IsDead(): boolean
 	return self:IsInState("Dead")
 end
 
-function CombatSession:IsKnockback(): boolean
-	return self:IsInState("Knockback")
-end
-
-function CombatSession:IsWallStun(): boolean
-	return self:IsInState("WallStun")
-end
-
-function CombatSession:IsRecovering(): boolean
-	return self:IsInState("Recovering")
-end
-
 function CombatSession:IsHitlag(): boolean
 	return self.Params.hitlagRemaining > 0
-end
-
-function CombatSession:IsAirborne(): boolean
-	return self:IsKnockback() or self:IsWallStun()
 end
 
 function CombatSession:CanAct(): boolean
@@ -283,14 +136,14 @@ function CombatSession:CanAct(): boolean
 	if self:IsHitlag() then
 		return false
 	end
-	if self:IsStunned() or self:IsKnockback() or self:IsWallStun() or self:IsRecovering() then
+	if self:IsStunned() then
 		return false
 	end
 	return true
 end
 
 function CombatSession:CanBeHit(): boolean
-	return not self:HasIFrames() and not self:IsRecovering() and not self:IsDead()
+	return not self:HasIFrames() and not self:IsDead()
 end
 
 function CombatSession:GetStunRemainingFrames(): number
@@ -303,10 +156,6 @@ end
 
 function CombatSession:GetAttackRemainingFrames(): number
 	return CombatConstants.secondsToFrames(self.Params.attackRemaining)
-end
-
-function CombatSession:GetJuggleCount(): number
-	return self.Params.juggleCount
 end
 
 function CombatSession:Update(dt: number)
@@ -330,19 +179,7 @@ function CombatSession:ApplyStun(frames: number, refresh: boolean?)
 		self.Params.stunRemaining = seconds
 	end
 
-	if self:IsRecovering() then
-		return
-	end
-
-	if self:IsAirborne() then
-		self.Params.knockbackRemaining = 0
-		self.Params.wallStunRemaining = 0
-		self.Params.velocity = Vector3.zero
-		self.Params.knockbackSpeed = 0
-	end
-
 	self:ForceState("Stunned")
-	Simulation.zeroVelocity(getRootPart(self.Entity))
 end
 
 function CombatSession:ApplyIFrames(frames: number)
@@ -355,121 +192,8 @@ function CombatSession:EnterAttacking(frames: number)
 	self:ForceState("Attacking")
 end
 
-function CombatSession:ClearPendingKnockback()
-	self.Params.pendingKnockbackDirection = Vector3.zero
-	self.Params.pendingKnockbackImpulse = 0
-	self.Params.pendingKnockbackDuration = 0
-	self.Params.pendingKnockbackMinWallBounceSpeed = SimulationConstants.MIN_WALL_BOUNCE_SPEED
-end
-
-function CombatSession:QueueKnockback(
-	direction: Vector3,
-	impulse: number,
-	durationSeconds: number,
-	minWallBounceSpeed: number
-)
-	if direction.Magnitude <= 1e-6 or impulse <= 0 then
-		return
-	end
-
-	self.Params.pendingKnockbackDirection = direction.Unit
-	self.Params.pendingKnockbackImpulse += impulse
-	self.Params.pendingKnockbackDuration = durationSeconds
-	self.Params.pendingKnockbackMinWallBounceSpeed =
-		math.max(self.Params.pendingKnockbackMinWallBounceSpeed, minWallBounceSpeed)
-end
-
-function CombatSession:ApplyPendingKnockback()
-	local impulse = self.Params.pendingKnockbackImpulse
-	if impulse <= 0 then
-		return
-	end
-
-	local direction = self.Params.pendingKnockbackDirection
-	local durationSeconds = self.Params.pendingKnockbackDuration
-	local minWallBounceSpeed = self.Params.pendingKnockbackMinWallBounceSpeed
-	self:ClearPendingKnockback()
-	self:ApplyKnockback(direction, impulse, durationSeconds, minWallBounceSpeed, true)
-end
-
-function CombatSession:ApplyKnockback(
-	direction: Vector3,
-	impulse: number,
-	durationSeconds: number,
-	minWallBounceSpeed: number,
-	forceImmediate: boolean?
-)
-	local rootPart = getRootPart(self.Entity)
-
-	if forceImmediate ~= true and self.Params.stunRemaining > 0 then
-		self:QueueKnockback(direction, impulse, durationSeconds, minWallBounceSpeed)
-		if rootPart then
-			Simulation.zeroVelocity(rootPart)
-		end
-		return
-	end
-
-	if self:IsAirborne() and direction.Magnitude > 1e-6 then
-		local speed = math.max(self.Params.velocity.Magnitude, self.Params.knockbackSpeed)
-		if speed > 1e-3 then
-			self.Params.velocity = direction.Unit * speed
-			self.Params.knockbackSpeed = speed
-			self.Params.wallStunRemaining = 0
-		end
-	elseif direction.Magnitude > 1e-6 and impulse > 0 then
-		self.Params.velocity += direction.Unit * impulse
-		self.Params.knockbackSpeed = math.max(self.Params.knockbackSpeed, self.Params.velocity.Magnitude)
-	end
-
-	self.Params.knockbackRemaining += durationSeconds
-	self.Params.minWallBounceSpeed = minWallBounceSpeed
-	self.Params.tumbleSettled = false
-	if self.Params.knockbackRemaining > 0 then
-		self:ForceState("Knockback")
-	end
-
-	if rootPart then
-		rootPart.AssemblyLinearVelocity = self.Params.velocity
-	end
-end
-
-function CombatSession:ApplyWallStun(seconds: number)
-	self.Params.wallStunRemaining += seconds
-	self:ForceState("WallStun")
-end
-
 function CombatSession:ApplyHitlag(frames: number)
 	self.Params.hitlagRemaining += CombatConstants.framesToSeconds(frames)
-end
-
-function CombatSession:ForceRecovering()
-	self:ClearPendingKnockback()
-	self.Params.knockbackRemaining = 0
-	self.Params.wallStunRemaining = 0
-	self.Params.velocity = Vector3.zero
-	self.Params.minWallBounceSpeed = SimulationConstants.MIN_WALL_BOUNCE_SPEED
-	self.Params.knockbackSpeed = 0
-	self.Params.tumbleSettled = true
-	self.Params.recoveringRemaining = SimulationConstants.RECOVERING_SECONDS
-	Simulation.zeroVelocity(getRootPart(self.Entity))
-	self:ForceState("Recovering")
-end
-
-function CombatSession:TryJuggleHit(maxJuggle: number): boolean
-	if not self:IsAirborne() then
-		return true
-	end
-
-	if self.Params.juggleCount >= maxJuggle then
-		return false
-	end
-
-	self.Params.juggleCount += 1
-	return true
-end
-
-function CombatSession:ResetJuggle()
-	self.Params.juggleCount = 0
 end
 
 function CombatSession:ClearStun()

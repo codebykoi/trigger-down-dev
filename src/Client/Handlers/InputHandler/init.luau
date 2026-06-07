@@ -5,8 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ClassHandler = require(script.Parent.ClassHandlerClient)
+local CombatHandlerClient = require(script.Parent.CombatHandlerClient)
 local EntityHandler = require(script.Parent.EntityHandlerClient)
-local PhysicsHandlerClient = require(script.Parent.PhysicsHandlerClient)
 local Skills = require(ReplicatedStorage.Shared.Configs.Registries.Skills)
 
 local INPUT_SLOTS: { Enum.KeyCode | Enum.UserInputType } = {
@@ -20,7 +20,7 @@ local INPUT_SLOTS: { Enum.KeyCode | Enum.UserInputType } = {
 type InputBinding = Enum.KeyCode | Enum.UserInputType
 
 local InputHandler = {
-	dependencies = { "ClassHandlerClient", "EntityHandlerClient", "PhysicsHandlerClient" },
+	dependencies = { "ClassHandlerClient", "EntityHandlerClient", "CombatHandlerClient" },
 }
 
 function InputHandler.OnInit(self: InputHandler)
@@ -117,7 +117,7 @@ function InputHandler.OnInputBegan(self: InputHandler, input: InputObject, gameP
 	local character = localPlayer.Character
 	if character then
 		local localEntity = EntityHandler.ModelToEntity[character]
-		if localEntity and not PhysicsHandlerClient:CanDriveMovement(localEntity) then
+		if localEntity and not CombatHandlerClient:CanAct(localEntity) then
 			return
 		end
 	end

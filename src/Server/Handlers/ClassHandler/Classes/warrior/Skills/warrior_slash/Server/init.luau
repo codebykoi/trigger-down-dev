@@ -5,18 +5,8 @@ local BaseSkillServer = require(ServerScriptService.Handlers.ClassHandler.Classe
 local CombatHandler = require(ServerScriptService.Handlers.CombatHandler)
 local EntityHandler = require(ServerScriptService.Handlers.EntityHandler)
 local HitboxHandler = require(ServerScriptService.Handlers.HitboxHandler)
-local SimulationHandler = require(ServerScriptService.Handlers.SimulationHandler)
-local PhysicsProfiles = require(ReplicatedStorage.Shared.Utils.Physics.PhysicsProfiles)
 local HitboxTypes = require(ReplicatedStorage.Shared.Utils.Hitbox.HitboxTypes)
 local PlayerHandler = require(ServerScriptService.Handlers.PlayerHandler)
-
-local function computeSlashKnockbackDirection(attackerRoot: BasePart, victim: any, victimRoot: BasePart): Vector3
-	if CombatHandler:IsKnockback(victim) or CombatHandler:IsWallStun(victim) then
-		return attackerRoot.CFrame.LookVector
-	end
-
-	return attackerRoot.CFrame.LookVector + Vector3.new(0, 1, 0)
-end
 
 local function getOwnerEntity(classReference: any)
 	if classReference.OwnerEntity then
@@ -71,24 +61,9 @@ function SlashSkillServer.Use(self: SlashSkillServer)
 	local config = self.Config
 	local attackFrames = config.AttackFrames or 30
 	local hitlagFrames = config.HitlagFrames or 6
-	local juggleCap = config.JuggleCap or 4
-	local knockbackImpulse = config.KnockbackImpulse or 30
 
 	local attackStart = os.clock()
 	CombatHandler:EnterAttacking(ownerEntity, attackFrames)
-
-	local ownerRoot = ownerEntity.Model.PrimaryPart
-	local attackLunge = config.AttackLunge
-	if ownerRoot and type(attackLunge) == "table" then
-		SimulationHandler:ApplyAction(ownerEntity, PhysicsProfiles.lunge({
-			direction = ownerRoot.CFrame.LookVector,
-			distance = attackLunge.Distance,
-			frames = attackLunge.Frames,
-			ownerUID = ownerEntity.UID,
-			source = "Skill",
-			tags = { "AttackLunge", self.SkillId },
-		}))
-	end
 
 	local hitboxes = config.Hitboxes
 	if hitboxes == nil then
@@ -125,25 +100,6 @@ function SlashSkillServer.Use(self: SlashSkillServer)
 
 			if stunFrames > 0 then
 				CombatHandler:ApplyStun(victim, stunFrames, true)
-			end
-
-			if not CombatHandler:TryJuggleHit(victim, juggleCap) then
-				CombatHandler:ForceRecovering(victim)
-				return
-			end
-
-			local attackerRoot = ownerEntity.Model.PrimaryPart
-			local victimRoot = victim.Model.PrimaryPart
-			if attackerRoot and victimRoot then
-				local direction = computeSlashKnockbackDirection(attackerRoot, victim, victimRoot)
-				SimulationHandler:ApplyAction(victim, PhysicsProfiles.knockback({
-					direction = direction,
-					impulse = knockbackImpulse,
-					ownerUID = ownerEntity.UID,
-					targetUID = victim.UID,
-					source = "Skill",
-					tags = { "Hit", self.SkillId },
-				}))
 			end
 
 			CombatHandler:ApplyHitlag({ ownerEntity, victim }, hitlagFrames)

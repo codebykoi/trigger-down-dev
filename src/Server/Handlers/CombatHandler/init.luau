@@ -1,5 +1,4 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -7,7 +6,6 @@ local BaseEntityServer = require(ServerScriptService.Handlers.EntityHandler.Enti
 local Bus = require(ReplicatedStorage.Shared.Bus)
 local CombatSession = require(script.CombatSession)
 local EntityHandler = require(script.Parent.EntityHandler)
-local PhysicsProfiles = require(ReplicatedStorage.Shared.Utils.Physics.PhysicsProfiles)
 local Signal = require(ReplicatedStorage.Shared.Libs.Signal)
 
 type Entity = BaseEntityServer.Entity
@@ -26,12 +24,6 @@ local CombatHandler = {
 
 local function getSession(self: CombatHandler, entity: Entity): CombatSession.CombatSession?
 	return self.Sessions[entity.UID]
-end
-
-local function firePhysicsStart(entityUID: string, action: any)
-	for _, player in Players:GetPlayers() do
-		Bus.Physics.StartAction:FireClient(player, entityUID, action)
-	end
 end
 
 function CombatHandler._syncCombatState(self: CombatHandler, entity: Entity, session: CombatSession.CombatSession)
@@ -112,18 +104,6 @@ function CombatHandler.HasIFrames(self: CombatHandler, entity: Entity): boolean
 	return self:IsInState(entity, "IFrame")
 end
 
-function CombatHandler.IsRecovering(self: CombatHandler, entity: Entity): boolean
-	return self:IsInState(entity, "Recovering")
-end
-
-function CombatHandler.IsKnockback(self: CombatHandler, entity: Entity): boolean
-	return self:IsInState(entity, "Knockback")
-end
-
-function CombatHandler.IsWallStun(self: CombatHandler, entity: Entity): boolean
-	return self:IsInState(entity, "WallStun")
-end
-
 function CombatHandler.CanAct(self: CombatHandler, entity: Entity): boolean
 	local session = getSession(self, entity)
 	if session == nil then
@@ -139,7 +119,7 @@ end
 function CombatHandler.CanBeHit(self: CombatHandler, entity: Entity): boolean
 	local session = getSession(self, entity)
 	if session == nil then
-		return entity.Data.CombatState ~= "IFrame" and entity.Data.CombatState ~= "Dead" and entity.Data.CombatState ~= "Recovering"
+		return entity.Data.CombatState ~= "IFrame" and entity.Data.CombatState ~= "Dead"
 	end
 	return session:CanBeHit()
 end
@@ -187,7 +167,6 @@ function CombatHandler.DealDamage(self: CombatHandler, _attacker: Entity, victim
 	if victim.Data.Health <= 0 then
 		local session = getSession(self, victim)
 		if session then
-			session:ResetJuggle()
 			session:ForceState("Dead")
 			self:_syncCombatState(victim, session)
 		end
@@ -252,35 +231,12 @@ function CombatHandler.ApplyHitlag(self: CombatHandler, entities: { Entity }, fr
 		if session then
 			session:ApplyHitlag(frames)
 			table.insert(affectedUIDs, entity.UID)
-			firePhysicsStart(entity.UID, PhysicsProfiles.freeze({
-				frames = frames,
-				targetUID = entity.UID,
-			}))
 		end
 	end
 
 	if #affectedUIDs > 0 then
 		Bus.Combat.Hitlag:Fire(affectedUIDs, frames)
 	end
-end
-
-function CombatHandler.TryJuggleHit(self: CombatHandler, victim: Entity, maxJuggle: number): boolean
-	local session = getSession(self, victim)
-	if session == nil then
-		return true
-	end
-	return session:TryJuggleHit(maxJuggle)
-end
-
-function CombatHandler.ForceRecovering(self: CombatHandler, victim: Entity)
-	if self:IsDead(victim) then
-		return
-	end
-	local session = getSession(self, victim)
-	if session == nil then
-		return
-	end
-	session:ForceRecovering()
 end
 
 function CombatHandler.ForceState(self: CombatHandler, entity: Entity, state: CombatStateName)

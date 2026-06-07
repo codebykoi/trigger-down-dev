@@ -7,17 +7,13 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local CombatHandlerClient = require(ReplicatedStorage.Handlers.CombatHandlerClient)
 local EntityHandler = require(ReplicatedStorage.Handlers.EntityHandlerClient)
-local PhysicsHandlerClient = require(ReplicatedStorage.Handlers.PhysicsHandlerClient)
 
 local ACTION_MOVE = "CharacterControllerMove"
 local RENDER_BIND = "CharacterControllerMove"
 local BIND_PRIORITY = Enum.ContextActionPriority.High.Value + 10
 local WALK_SPEED = 32
-local DASH_DOUBLE_TAP_WINDOW = 0.25
-local DASH_SPEED = 95
-local DASH_DURATION = 0.14
-local DASH_COOLDOWN = 0.45
 local STOP_EPSILON = 0.05
 local CHARACTER_BIND_TIMEOUT = 5
 
@@ -33,14 +29,12 @@ type KeyState = { [Enum.KeyCode]: boolean }
 local localPlayer = Players.LocalPlayer
 
 local CharacterControllerClient = {
-	dependencies = { "EntityHandlerClient", "PhysicsHandlerClient" },
+	dependencies = { "EntityHandlerClient", "CombatHandlerClient" },
 
 	_character = nil :: Model?,
 	_humanoid = nil :: Humanoid?,
 	_rootPart = nil :: BasePart?,
 	_keys = {} :: KeyState,
-	_lastMovePress = {} :: { [Enum.KeyCode]: number },
-	_lastDash = 0,
 }
 
 local function getFlatUnit(vector: Vector3, fallback: Vector3): Vector3
@@ -109,14 +103,13 @@ local function canDriveMovement(character: Model?): boolean
 		return true
 	end
 
-	return PhysicsHandlerClient:CanDriveMovement(entity)
+	return CombatHandlerClient:CanAct(entity)
 end
 
 function CharacterControllerClient.ClearInput(self: CharacterControllerClient)
 	for _, keyCode in MOVE_KEYS do
 		self._keys[keyCode] = false
 	end
-	table.clear(self._lastMovePress)
 end
 
 function CharacterControllerClient.BindCharacter(self: CharacterControllerClient, character: Model)
@@ -169,18 +162,7 @@ function CharacterControllerClient.OnMoveAction(
 	end
 
 	if inputState == Enum.UserInputState.Begin then
-		local wasPressed = self._keys[input.KeyCode]
 		self._keys[input.KeyCode] = true
-
-		if not wasPressed then
-			local now = os.clock()
-			local lastPress = self._lastMovePress[input.KeyCode]
-			self._lastMovePress[input.KeyCode] = now
-
-			if lastPress ~= nil and now - lastPress <= DASH_DOUBLE_TAP_WINDOW then
-				self:TryDash()
-			end
-		end
 	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
 		self._keys[input.KeyCode] = false
 	end
@@ -212,28 +194,6 @@ function CharacterControllerClient.Update(self: CharacterControllerClient, _dt: 
 	end
 
 	humanoid:Move(direction, false)
-end
-
-function CharacterControllerClient.TryDash(self: CharacterControllerClient)
-	if os.clock() - self._lastDash < DASH_COOLDOWN then
-		return
-	end
-
-	local character = self._character
-	local rootPart = self._rootPart
-	if character == nil or rootPart == nil or not canDriveMovement(character) then
-		return
-	end
-
-	local direction = getCameraRelativeDirection(self._keys)
-	if direction.Magnitude <= 1e-4 then
-		direction = getFlatUnit(rootPart.CFrame.LookVector, Vector3.new(0, 0, -1))
-	end
-
-	local actionId = PhysicsHandlerClient:PredictDash(direction, DASH_SPEED, DASH_DURATION)
-	if actionId then
-		self._lastDash = os.clock()
-	end
 end
 
 function CharacterControllerClient.OnInit(self: CharacterControllerClient)
